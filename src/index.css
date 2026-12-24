@@ -1,0 +1,77 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+@theme {
+  --color-club-orange: #eb6120;
+  --color-club-orange-hover: #f26c2d;
+  --color-club-orange-active: #d95518;
+  --color-club-orange-tint: #fae8da;
+  --color-bg-paper: #f3f2ee;
+  --color-bg-white: #ffffff;
+  --color-bg-charcoal: #181715;
+  --color-bg-graphite: #2b2a29;
+  --color-bg-surface-dark: #262522;
+  --color-text-primary: #171613;
+  --color-text-light: #fefefe;
+  --color-text-muted-light: #5f5e59;
+  --color-text-muted-dark: #b7b5af;
+  --color-line-light: #d5d3cd;
+  --color-line-dark: #403f3b;
+  --font-display: "Russo One", system-ui, -apple-system, sans-serif;
+  --font-sans: "Onest", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-bg-paper);
+    color: var(--color-text-primary);
+    scroll-behavior: auto;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    overflow-x: clip;
+  }
+
+  /* Double focus ring per Figma UI states spec (187:32) */
+  :focus-visible {
+    outline: 2px solid #171613;
+    outline-offset: 2px;
+  }
+
+  .dark-surface :focus-visible,
+  [data-theme="dark"] :focus-visible {
+    outline-color: #fefefe;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar styling for horizontal squad carousel */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Contain scroll gestures inside drawers / overlays without locking body overflow */
+.drawer-scroll {
+  overscroll-behavior: contain;
+}
+
+/* Ensure crisp touch targets and prevent double-tap zoom delay */
+button,
+a {
+  touch-action: manipulation;
+}
