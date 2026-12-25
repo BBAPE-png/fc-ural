@@ -160,12 +160,12 @@ export function PlayerDrawer() {
                 {player.stats.map((st) => (
                   <div
                     key={st.label}
-                    className="flex h-[96px] sm:h-[100px] flex-col justify-center bg-[#262522] px-4 sm:px-5"
+                    className="flex h-[96px] sm:h-[100px] flex-col justify-center bg-[#262522] px-3 sm:px-5"
                   >
-                    <span className="font-display text-[30px] sm:text-[39px] leading-tight text-[#f3f2ee] tabular-nums">
+                    <span className="font-display text-[clamp(22px,6.2vw,30px)] sm:text-[39px] leading-tight tracking-[-0.02em] text-[#f3f2ee] tabular-nums whitespace-nowrap">
                       {st.value}
                     </span>
-                    <span className="mt-0.5 text-[13px] sm:text-[14px] font-medium text-[#b7b4ae]">
+                    <span className="mt-0.5 text-[12px] sm:text-[14px] font-medium text-[#b7b4ae] whitespace-nowrap">
                       {st.label}
                     </span>
                   </div>

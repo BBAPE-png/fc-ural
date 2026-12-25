@@ -38,6 +38,24 @@ export function SquadSection() {
       setScrollProgress(max > 0 ? Math.min(1, Math.max(0, el.scrollLeft / max)) : 0);
       setCanScrollLeft(el.scrollLeft > 4);
       setCanScrollRight(max > 1 && el.scrollLeft < max - 4);
+
+      if (window.innerWidth < 768) {
+        setHoveredIndex(null);
+        const trackRect = el.getBoundingClientRect();
+        const centerX = trackRect.left + trackRect.width / 2;
+        const cards = el.children;
+        let closestIdx = 0;
+        let closestDist = Infinity;
+        for (let i = 0; i < cards.length; i++) {
+          const rect = cards[i].getBoundingClientRect();
+          const dist = Math.abs(rect.left + rect.width / 2 - centerX);
+          if (dist < closestDist) {
+            closestDist = dist;
+            closestIdx = i;
+          }
+        }
+        setActiveIndex((prev) => (prev === closestIdx ? prev : closestIdx));
+      }
     };
 
     const runWheelAnim = () => {
@@ -246,8 +264,12 @@ export function SquadSection() {
               <button
                 key={player.id}
                 type="button"
-                onMouseEnter={() => setHoveredIndex(idx)}
-                onMouseLeave={() => setHoveredIndex(null)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') setHoveredIndex(idx);
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType === 'mouse') setHoveredIndex(null);
+                }}
                 onFocus={() => {
                   setHoveredIndex(idx);
                   setActiveIndex(idx);
@@ -261,7 +283,7 @@ export function SquadSection() {
                   setActiveIndex(idx);
                   openPlayer(idx);
                 }}
-                className="flex w-[290px] sm:w-[340px] lg:w-[378px] shrink-0 snap-start cursor-pointer flex-col items-start gap-[18px] text-left outline-none group"
+                className="flex w-[290px] sm:w-[340px] lg:w-[378px] shrink-0 max-md:snap-center cursor-pointer flex-col items-start gap-[18px] text-left outline-none group"
               >
                 {/* Portrait frame — animated color, number y/color, portrait scale/y */}
                 <motion.div
