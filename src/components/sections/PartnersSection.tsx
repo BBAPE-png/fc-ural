@@ -22,20 +22,34 @@ export function PartnersSection() {
             </a>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:items-center lg:justify-between gap-6 lg:gap-10 flex-1 lg:pl-12">
-            {PARTNERS.map((partner) => (
-              <div
-                key={partner.name}
-                className="flex h-[68px] sm:h-[76px] items-center justify-center lg:justify-end"
-              >
-                <img
-                  src={partner.logo}
-                  alt={partner.name}
-                  loading="lazy"
-                  className={`max-h-[76px] object-contain grayscale opacity-75 transition-all duration-300 hover:grayscale-0 hover:opacity-100 ${partner.widthClass}`}
-                />
+          <div className="min-w-0 flex-1 lg:pl-10">
+            <div className="partners-marquee partners-marquee-mask relative overflow-hidden py-2">
+              <div className="partners-marquee-track">
+                {[0, 1].map((copyIndex) => (
+                  <div
+                    key={copyIndex}
+                    aria-hidden={copyIndex === 1 ? 'true' : undefined}
+                    className={`flex shrink-0 items-center gap-12 sm:gap-16 pr-12 sm:pr-16${copyIndex === 1 ? ' partners-marquee-clone' : ''}`}
+                  >
+                    {PARTNERS.map((partner) => (
+                      <div
+                        key={`${copyIndex}-${partner.name}`}
+                        title={partner.name}
+                        className="flex h-[68px] sm:h-[76px] shrink-0 items-center justify-center"
+                      >
+                        <img
+                          src={partner.logo}
+                          alt={copyIndex === 0 ? partner.name : ''}
+                          loading="lazy"
+                          draggable={false}
+                          className={`max-h-[68px] sm:max-h-[76px] object-contain grayscale opacity-70 transition-all duration-300 hover:grayscale-0 hover:opacity-100 hover:scale-[1.05] ${partner.widthClass}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </Reveal>
