@@ -4,7 +4,7 @@ import { PLAYERS } from '@/data/players';
 import { SQUAD_CARD_TRANSITION, SQUAD_COLOR_TRANSITION, TACTILE_SPRING } from '@/lib/motion';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function SquadSection() {
   const { openPlayer } = useAppState();
@@ -12,36 +12,145 @@ export function SquadSection() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
 
   // Mouse drag-to-scroll state
   const dragState = useRef({ active: false, startX: 0, startScroll: 0, moved: false });
+  // Smooth vertical-wheel → horizontal scroll animation state
+  const wheelTargetRef = useRef<number | null>(null);
+  const wheelRafRef = useRef<number | null>(null);
+
+  const cancelWheelAnim = useCallback(() => {
+    if (wheelRafRef.current !== null) {
+      cancelAnimationFrame(wheelRafRef.current);
+      wheelRafRef.current = null;
+    }
+    wheelTargetRef.current = null;
+  }, []);
 
   useEffect(() => {
     const el = trackRef.current;
     if (!el) return;
-    const onScroll = () => {
+
+    const syncScrollState = () => {
       const max = el.scrollWidth - el.clientWidth;
       setScrollProgress(max > 0 ? Math.min(1, Math.max(0, el.scrollLeft / max)) : 0);
+      setCanScrollLeft(el.scrollLeft > 4);
+      setCanScrollRight(max > 1 && el.scrollLeft < max - 4);
     };
-    el.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => el.removeEventListener('scroll', onScroll);
-  }, []);
 
-  const scrollToStart = () => {
-    trackRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
-    setActiveIndex(0);
-  };
+    const runWheelAnim = () => {
+      const target = wheelTargetRef.current;
+      if (target === null) {
+        wheelRafRef.current = null;
+        return;
+      }
 
-  const scrollToEnd = () => {
+      const diff = target - el.scrollLeft;
+      if (Math.abs(diff) <= 1) {
+        el.scrollLeft = target;
+        wheelTargetRef.current = null;
+        wheelRafRef.current = null;
+        return;
+      }
+
+      const prev = el.scrollLeft;
+      const step = Math.sign(diff) * Math.max(1, Math.abs(diff) * 0.18);
+      el.scrollLeft = prev + step;
+      if (Math.abs(el.scrollLeft - prev) < 0.01) {
+        el.scrollLeft = target;
+        wheelTargetRef.current = null;
+        wheelRafRef.current = null;
+        return;
+      }
+
+      wheelRafRef.current = requestAnimationFrame(runWheelAnim);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 1) return;
+
+      let delta = e.deltaY;
+      if (e.deltaMode === 1) delta *= 32;
+      else if (e.deltaMode === 2) delta *= el.clientHeight;
+      if (delta === 0) return;
+
+      const currentBase = wheelTargetRef.current ?? el.scrollLeft;
+      const goingRight = delta > 0;
+      const atEnd = el.scrollLeft >= maxScroll - 4 && currentBase >= maxScroll - 4;
+      const atStart = el.scrollLeft <= 4 && currentBase <= 4;
+
+      // Hand vertical scrolling back to Lenis/page cleanly at either end
+      if ((goingRight && atEnd) || (!goingRight && atStart)) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const nextTarget = Math.min(maxScroll, Math.max(0, currentBase + delta * 1.15));
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        cancelWheelAnim();
+        el.scrollLeft = nextTarget;
+        return;
+      }
+
+      wheelTargetRef.current = nextTarget;
+      if (wheelRafRef.current === null) {
+        wheelRafRef.current = requestAnimationFrame(runWheelAnim);
+      }
+    };
+
+    el.addEventListener('scroll', syncScrollState, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('resize', syncScrollState);
+    syncScrollState();
+
+    return () => {
+      el.removeEventListener('scroll', syncScrollState);
+      el.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', syncScrollState);
+      cancelWheelAnim();
+    };
+  }, [cancelWheelAnim]);
+
+  const scrollByStep = (direction: -1 | 1) => {
     const el = trackRef.current;
     if (!el) return;
-    el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' });
-    setActiveIndex(PLAYERS.length - 1);
+    cancelWheelAnim();
+
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const firstCard = el.querySelector<HTMLElement>('button');
+    const cardStep = firstCard ? firstCard.getBoundingClientRect().width + 18 : 396;
+    const cardsPerStep = el.clientWidth >= 1024 ? 2 : 1;
+
+    const rawTarget = el.scrollLeft + direction * cardStep * cardsPerStep;
+    let target = Math.min(maxScroll, Math.max(0, rawTarget));
+    if (target < 48) target = 0;
+    else if (maxScroll - target < 48) target = maxScroll;
+
+    el.scrollTo({ left: target, behavior: 'smooth' });
+  };
+
+  const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    if (maxScroll <= 1) return;
+
+    cancelWheelAnim();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    el.scrollTo({ left: ratio * maxScroll, behavior: 'smooth' });
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || !trackRef.current) return;
+    cancelWheelAnim();
     dragState.current = {
       active: true,
       startX: e.clientX,
@@ -81,23 +190,27 @@ export function SquadSection() {
             <div className="flex flex-wrap items-center gap-2.5">
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.88 }}
+                disabled={!canScrollLeft}
+                aria-label="Предыдущие игроки"
+                whileTap={canScrollLeft ? { scale: 0.88 } : undefined}
                 transition={TACTILE_SPRING}
-                onClick={scrollToStart}
-                className="inline-flex h-[48px] cursor-pointer items-center gap-1.5 rounded-full bg-[#2b2a29] px-3.5 text-[14px] sm:text-[15px] font-semibold text-[#f5f5f2] transition-colors hover:bg-[#3b3938]"
+                onClick={() => scrollByStep(-1)}
+                className="inline-flex h-[48px] cursor-pointer items-center gap-1.5 rounded-full bg-[#2b2a29] px-3.5 text-[14px] sm:text-[15px] font-semibold text-[#f5f5f2] transition-colors hover:bg-[#3b3938] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-[#2b2a29]"
               >
                 <ArrowLeft className="h-[18px] w-[18px]" />
-                <span>В начало</span>
+                <span>Назад</span>
               </motion.button>
 
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.88 }}
+                disabled={!canScrollRight}
+                aria-label="Следующие игроки"
+                whileTap={canScrollRight ? { scale: 0.88 } : undefined}
                 transition={TACTILE_SPRING}
-                onClick={scrollToEnd}
-                className="inline-flex h-[48px] cursor-pointer items-center gap-1.5 rounded-full bg-[#2b2a29] px-3.5 text-[14px] sm:text-[15px] font-semibold text-[#f5f5f2] transition-colors hover:bg-[#3b3938]"
+                onClick={() => scrollByStep(1)}
+                className="inline-flex h-[48px] cursor-pointer items-center gap-1.5 rounded-full bg-[#2b2a29] px-3.5 text-[14px] sm:text-[15px] font-semibold text-[#f5f5f2] transition-colors hover:bg-[#3b3938] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-[#2b2a29]"
               >
-                <span>В конец</span>
+                <span>Вперёд</span>
                 <ArrowRight className="h-[18px] w-[18px]" />
               </motion.button>
 
@@ -123,7 +236,7 @@ export function SquadSection() {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
-          className="no-scrollbar flex gap-[18px] overflow-x-auto px-4 pb-2 sm:px-8 lg:px-14 snap-x snap-mandatory cursor-grab active:cursor-grabbing"
+          className="no-scrollbar flex gap-[18px] overflow-x-auto px-4 pb-2 sm:px-8 lg:px-14 max-md:snap-x max-md:snap-proximity cursor-grab active:cursor-grabbing"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {PLAYERS.map((player, idx) => {
@@ -141,7 +254,10 @@ export function SquadSection() {
                 }}
                 onBlur={() => setHoveredIndex(null)}
                 onClick={() => {
-                  if (dragState.current.moved) return;
+                  if (dragState.current.moved) {
+                    dragState.current.moved = false;
+                    return;
+                  }
                   setActiveIndex(idx);
                   openPlayer(idx);
                 }}
@@ -229,13 +345,23 @@ export function SquadSection() {
           })}
         </div>
 
-        {/* Scroll progress track */}
-        <div className="mt-8 px-4 sm:px-8 lg:px-14">
-          <div className="h-[2px] w-full bg-[#403f3b] overflow-hidden">
-            <motion.div
-              className="h-full origin-left bg-[#eb6120]"
-              style={{ scaleX: Math.max(0.08, scrollProgress) }}
-            />
+        {/* Scroll progress track (clickable) */}
+        <div className="mt-5 px-4 sm:px-8 lg:px-14">
+          <div
+            role="progressbar"
+            aria-label="Прогресс прокрутки состава"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(scrollProgress * 100)}
+            onClick={handleProgressClick}
+            className="cursor-pointer py-3"
+          >
+            <div className="h-[2px] w-full bg-[#403f3b] overflow-hidden">
+              <motion.div
+                className="h-full origin-left bg-[#eb6120]"
+                style={{ scaleX: Math.max(0.08, scrollProgress) }}
+              />
+            </div>
           </div>
         </div>
       </div>
