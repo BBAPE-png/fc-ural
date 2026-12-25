@@ -4,6 +4,7 @@ import { TACTILE_SPRING, URAL_EASE } from '@/lib/motion';
 import { formatPriceRub } from '@/lib/utils';
 import { ArrowUpRight } from 'lucide-react';
 import { motion } from 'motion/react';
+import { Link } from 'react-router';
 
 export function VerifyStep({
   match,
@@ -148,7 +149,7 @@ export function VerifyStep({
         Далее — официальный билетный портал: вход или регистрация, затем оформление. В концепте оплата не подключена.
       </p>
 
-      <div className="mt-8 flex flex-wrap items-center gap-4">
+      <div className="mt-8 flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={onBackToMatches}
@@ -156,8 +157,14 @@ export function VerifyStep({
         >
           ← К матчам
         </button>
+        <Link
+          to="/"
+          className="inline-flex h-[38px] items-center rounded-full bg-[#171613] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#eb6120] hover:text-[#171613]"
+        >
+          На главную
+        </Link>
         <p className="text-[14px] font-medium text-[#60605a]">
-          Демонстрация завершена: можно изменить место или вернуться к списку матчей.
+          Демонстрация завершена: можно изменить место, выбрать другой матч или вернуться на главную.
         </p>
       </div>
     </motion.div>
