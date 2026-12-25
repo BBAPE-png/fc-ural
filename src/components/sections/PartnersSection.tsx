@@ -29,22 +29,26 @@ export function PartnersSection() {
                   <div
                     key={copyIndex}
                     aria-hidden={copyIndex === 1 ? 'true' : undefined}
-                    className={`flex shrink-0 items-center gap-12 sm:gap-16 pr-12 sm:pr-16${copyIndex === 1 ? ' partners-marquee-clone' : ''}`}
+                    className={`flex shrink-0 items-center gap-10 sm:gap-14 pr-10 sm:pr-14${copyIndex === 1 ? ' partners-marquee-clone' : ''}`}
                   >
                     {PARTNERS.map((partner) => (
-                      <div
+                      <a
                         key={`${copyIndex}-${partner.name}`}
+                        href={partner.href}
+                        target="_blank"
+                        rel="noreferrer"
                         title={partner.name}
-                        className="flex h-[68px] sm:h-[76px] shrink-0 items-center justify-center"
+                        tabIndex={copyIndex === 1 ? -1 : undefined}
+                        className="flex h-[68px] sm:h-[76px] shrink-0 items-center justify-center rounded-sm"
                       >
                         <img
                           src={partner.logo}
                           alt={copyIndex === 0 ? partner.name : ''}
                           loading="lazy"
                           draggable={false}
-                          className={`max-h-[68px] sm:max-h-[76px] object-contain grayscale opacity-70 transition-all duration-300 hover:grayscale-0 hover:opacity-100 hover:scale-[1.05] ${partner.widthClass}`}
+                          className={`object-contain grayscale opacity-70 transition-all duration-300 hover:grayscale-0 hover:opacity-100 hover:scale-[1.05] ${partner.sizeClass} ${partner.blendClass ?? ''}`}
                         />
-                      </div>
+                      </a>
                     ))}
                   </div>
                 ))}

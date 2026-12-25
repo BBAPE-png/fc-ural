@@ -106,7 +106,7 @@ a {
 .partners-marquee-track {
   display: flex;
   width: max-content;
-  animation: partners-marquee 26s linear infinite;
+  animation: partners-marquee 72s linear infinite;
   will-change: transform;
 }
 
